@@ -26,7 +26,9 @@ void walkClose(Simulation& sim, i32 targetDist = 800) {
 }  // namespace
 
 void runCombatFsmTests() {
-    // 1) All 6 launch deities + 7 stages valid
+    // 1) Full original roster and stage catalogue are populated
+    MB_CHECK_EQ(static_cast<u8>(CharacterId::Count), 10);
+    MB_CHECK_EQ(static_cast<u8>(StageId::Count), 10);
     for (u8 c = 0; c < static_cast<u8>(CharacterId::Count); ++c) {
         const CharacterDef& def = getCharacterDef(static_cast<CharacterId>(c));
         MB_CHECK(def.maxHealth > 0);
@@ -38,6 +40,7 @@ void runCombatFsmTests() {
     for (u8 s = 0; s < static_cast<u8>(StageId::Count); ++s) {
         const StageDef& st = getStageDef(static_cast<StageId>(s));
         MB_CHECK(st.name != nullptr && st.name[0] != '\0');
+        MB_CHECK(st.theme == static_cast<StageTheme>(s));
     }
 
     // 2) Hit vs Stand Block + Amadioha Verdict Gauge build
@@ -58,6 +61,60 @@ void runCombatFsmTests() {
         MB_CHECK(sim.state().players[1].hp < hpBefore);
         MB_CHECK(sim.state().players[1].hp > hpBefore - 100);  // Chip damage only
         MB_CHECK_EQ(sim.state().players[1].mechanicValue, 15); // Amadioha Verdict gained on block
+    }
+
+    // 2b) Dedicated guard button blocks mids without directional input
+    {
+        Simulation sim;
+        sim.initMatch(CharacterId::Shango, CharacterId::Amadioha, StageId::SacredOathGround, 11);
+        advancePastIntro(sim);
+        walkClose(sim, 850);
+
+        const i32 hpBefore = sim.state().players[1].hp;
+        for (int f = 0; f < 25; ++f) {
+            InputPair in{};
+            if (f == 0) in.p1.buttons = BTN_LIGHT;
+            in.p2.buttons = BTN_BLOCK;
+            sim.step(in);
+        }
+        MB_CHECK(sim.state().players[1].hp < hpBefore);
+        MB_CHECK(sim.state().players[1].hp > hpBefore - 100);
+    }
+
+    // 2c) A ranged move persists after startup and can connect at distance
+    {
+        Simulation sim;
+        sim.initMatch(CharacterId::Eshu, CharacterId::Shango, StageId::CrossroadsAbyss, 12);
+        advancePastIntro(sim);
+        const i32 hpBefore = sim.state().players[1].hp;
+        for (int f = 0; f < 40; ++f) {
+            InputPair in{};
+            if (f == 0) in.p1.buttons = BTN_SPECIAL;
+            sim.step(in);
+        }
+        MB_CHECK(sim.state().players[1].hp < hpBefore);
+    }
+
+    // 2d) Meter-funded breaker escapes hitstun and grants a short safe window
+    {
+        Simulation sim;
+        sim.initMatch(CharacterId::Amadioha, CharacterId::Shango, StageId::TrainingGrid, 13);
+        advancePastIntro(sim);
+        auto& escaping = sim.mutableState().players[0];
+        escaping.state = FighterStateId::HitstunStand;
+        escaping.stunRemaining = 20;
+        escaping.meter = kBreakerCost;
+
+        InputPair in{};
+        in.p1.buttons = BTN_BLOCK | BTN_SPECIAL;
+        sim.step(in);
+        MB_CHECK(sim.state().players[0].state == FighterStateId::Breaker);
+        MB_CHECK_EQ(sim.state().players[0].meter, 0);
+
+        for (int f = 0; f < 8; ++f) {
+            sim.step(InputPair{});
+        }
+        MB_CHECK(sim.state().players[0].state == FighterStateId::Idle);
     }
 
     // 3) Clean hit + combo scaling + Shango Heat of Thunder

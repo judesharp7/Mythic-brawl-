@@ -9,6 +9,7 @@ TouchControlMapper::TouchControlMapper() {
     buttons_[2] = TouchButtonLayout{0.92f, 0.62f, 0.055f, BTN_HEAVY,   "H"};
     buttons_[3] = TouchButtonLayout{0.82f, 0.85f, 0.055f, BTN_SPECIAL, "S"};
     buttons_[4] = TouchButtonLayout{0.92f, 0.79f, 0.050f, BTN_THROW,   "T"};
+    buttons_[5] = TouchButtonLayout{0.72f, 0.92f, 0.050f, BTN_BLOCK,   "B"};
 }
 
 void TouchControlMapper::setTouch(i32 pointerId, float normX, float normY, bool down) {

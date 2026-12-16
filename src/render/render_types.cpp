@@ -15,6 +15,21 @@ RenderSnapshot extractRenderSnapshot(const Simulation& sim) {
     snap.roundWins = st.roundWins;
     snap.stage = getStageDef(st.stage);
 
+    for (size_t i = 0; i < st.projectiles.size(); ++i) {
+        const ProjectileState& projectile = st.projectiles[i];
+        ProjectileRenderInfo& renderProjectile = snap.projectiles[i];
+        renderProjectile.active = projectile.active;
+        if (!projectile.active) continue;
+
+        renderProjectile.bounds = Recti{
+            projectile.posX, projectile.posY, projectile.halfW, projectile.halfH
+        };
+        const CharacterDef& owner = getCharacterDef(st.players[projectile.ownerIndex].charId);
+        for (size_t c = 0; c < 3; ++c) {
+            renderProjectile.color[c] = static_cast<float>(owner.accentColor[c]) / 255.0f;
+        }
+    }
+
     for (size_t i = 0; i < 2; ++i) {
         const PlayerState& p = st.players[i];
         const CharacterDef& def = sim.characterDef(i);

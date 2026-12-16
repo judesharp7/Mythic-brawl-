@@ -23,6 +23,12 @@ struct FighterRenderInfo {
     std::array<float, 3> accentColor{1.0f, 1.0f, 1.0f};
 };
 
+struct ProjectileRenderInfo {
+    bool active = false;
+    Recti bounds{};
+    std::array<float, 3> color{1.0f, 1.0f, 1.0f};
+};
+
 struct RenderSnapshot {
     u32 frame = 0;
     i32 timerSeconds = 99;
@@ -31,6 +37,7 @@ struct RenderSnapshot {
     RoundPhase phase = RoundPhase::Intro;
     std::array<u8, 2> roundWins{0, 0};
     std::array<FighterRenderInfo, 2> fighters{};
+    std::array<ProjectileRenderInfo, kMaxProjectiles> projectiles{};
     StageDef stage{};
 };
 

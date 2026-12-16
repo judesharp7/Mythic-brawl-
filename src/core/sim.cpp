@@ -42,6 +42,19 @@ u64 MatchState::computeChecksum() const {
     h.feed(lastClashFrame);
     h.feed(rng.state);
 
+    for (const auto& projectile : projectiles) {
+        h.feed(static_cast<u8>(projectile.active));
+        h.feed(projectile.ownerIndex);
+        h.feed(static_cast<u8>(projectile.sourceMove));
+        h.feed(projectile.facing);
+        h.feed(projectile.posX);
+        h.feed(projectile.posY);
+        h.feed(projectile.velX);
+        h.feed(projectile.halfW);
+        h.feed(projectile.halfH);
+        h.feed(projectile.lifetimeFrames);
+    }
+
     for (const auto& p : players) {
         h.feed(static_cast<u8>(p.charId));
         h.feed(p.posX);
@@ -92,6 +105,7 @@ void Simulation::initMatch(CharacterId p1Char, CharacterId p2Char, StageId stage
 void Simulation::resetRound() {
     const std::array<i32, 2> savedMeters = {state_.players[0].meter, state_.players[1].meter};
     const std::array<CharacterId, 2> chars = {state_.players[0].charId, state_.players[1].charId};
+    state_.projectiles.fill(ProjectileState{});
 
     for (size_t i = 0; i < 2; ++i) {
         const CharacterDef& def = getCharacterDef(chars[i]);
@@ -188,6 +202,7 @@ void Simulation::step(const InputPair& inputs) {
     }
 
     resolvePushboxes();
+    advanceProjectiles();
     resolveCombat();
     checkRoundEnd();
 }
@@ -300,6 +315,19 @@ bool Simulation::tryStartAttack(size_t idx, const CharacterDef& def, bool allowC
         p.mechanicTimer = 600;
     } else if (p.charId == CharacterId::Oya && chosenSlot == MoveSlot::Special2) {
         p.mechanicMode = (p.mechanicMode == 0) ? 1 : 0;  // Toggle Calm <-> Tempest
+    } else if (p.charId == CharacterId::Eshu && chosenSlot == MoveSlot::Special3) {
+        p.mechanicMode = 1;
+        p.mechanicTimer = 120;
+    } else if (p.charId == CharacterId::BabaluAye && chosenSlot == MoveSlot::Special2) {
+        p.mechanicMode = 1;
+        p.mechanicTimer = 180;
+    } else if (p.charId == CharacterId::Aja && chosenSlot == MoveSlot::Special2) {
+        p.mechanicMode = 1;
+        p.mechanicTimer = 240;
+    } else if (p.charId == CharacterId::Olokun &&
+               (chosenSlot == MoveSlot::Special1 || chosenSlot == MoveSlot::Special2 ||
+                chosenSlot == MoveSlot::Special3 || chosenSlot == MoveSlot::ExSpecial)) {
+        p.mechanicValue = std::min(100, p.mechanicValue + 20);
     }
 
     return true;
@@ -311,6 +339,19 @@ void Simulation::handlePlayerInput(size_t idx, const CharacterDef& def) {
     const u32 curFrame = (state_.frame > 0) ? (state_.frame - 1) : 0;
 
     // Throw-tech window if currently being thrown or starting a throw? Handled in resolveCombat.
+
+    if (isHitstunState(p.state) && p.meter >= kBreakerCost) {
+        const InputFrame current = buf.atFrame(curFrame);
+        if (current.has(BTN_BLOCK) && current.has(BTN_SPECIAL)) {
+            p.meter -= kBreakerCost;
+            p.state = FighterStateId::Breaker;
+            p.stateFrame = 0;
+            p.stunRemaining = 0;
+            p.velX = -p.facing * 95;
+            p.velY = 0;
+            return;
+        }
+    }
 
     if (isAttackState(p.state)) {
         tryStartAttack(idx, def, /*allowCancel=*/true);
@@ -326,7 +367,8 @@ void Simulation::handlePlayerInput(size_t idx, const CharacterDef& def) {
     }
 
     const u8 dir = buf.atFrame(curFrame).toNumpadDir(p.facing);
-    const i32 oyaSpeedBoost = (p.charId == CharacterId::Oya && p.mechanicMode == 1) ? 115 : 100;
+    const i32 movementBoost = (p.charId == CharacterId::Oya && p.mechanicMode == 1) ? 115 :
+                              (p.charId == CharacterId::Aja && p.mechanicMode == 1) ? 110 : 100;
 
     // Jump initiation
     if (dir == 7 || dir == 8 || dir == 9) {
@@ -348,12 +390,12 @@ void Simulation::handlePlayerInput(size_t idx, const CharacterDef& def) {
     // Walk forward / back
     if (dir == 6) {
         p.state = FighterStateId::WalkFwd;
-        p.velX = p.facing * (def.walkFwdSpeed * oyaSpeedBoost / 100);
+        p.velX = p.facing * (def.walkFwdSpeed * movementBoost / 100);
         return;
     }
     if (dir == 4) {
         p.state = FighterStateId::WalkBack;
-        p.velX = -p.facing * (def.walkBackSpeed * oyaSpeedBoost / 100);
+        p.velX = -p.facing * (def.walkBackSpeed * movementBoost / 100);
         return;
     }
 
@@ -396,6 +438,13 @@ void Simulation::stepPlayerPhysicsAndState(size_t idx, const CharacterDef& def) 
         }
     } else if (p.state == FighterStateId::Dash || p.state == FighterStateId::Backdash) {
         if (p.stateFrame >= def.dashFrames) {
+            p.state = FighterStateId::Idle;
+            p.stateFrame = 0;
+            p.velX = 0;
+        }
+    } else if (p.state == FighterStateId::Breaker) {
+        p.velX = (p.velX * 7) / 10;
+        if (p.stateFrame >= 8) {
             p.state = FighterStateId::Idle;
             p.stateFrame = 0;
             p.velX = 0;
@@ -504,11 +553,44 @@ void Simulation::resolvePushboxes() {
     }
 }
 
+void Simulation::advanceProjectiles() {
+    for (auto& projectile : state_.projectiles) {
+        if (!projectile.active) continue;
+
+        projectile.posX += projectile.velX;
+        --projectile.lifetimeFrames;
+        if (projectile.lifetimeFrames <= 0 ||
+            projectile.posX < -kStageHalfWidth || projectile.posX > kStageHalfWidth) {
+            projectile.active = false;
+        }
+    }
+}
+
+bool Simulation::isAttackBlocked(size_t defenderIdx, const MoveDef& move) const {
+    const PlayerState& defender = state_.players[defenderIdx];
+    if (move.height == HitHeight::Throw || move.height == HitHeight::Unblockable ||
+        defender.posY != kGroundY ||
+        !(isNeutralControllable(defender.state) || isBlockState(defender.state))) {
+        return false;
+    }
+
+    const u32 curFrame = (state_.frame > 0) ? (state_.frame - 1) : 0;
+    const u8 direction = inputBuffers_[defenderIdx].atFrame(curFrame).toNumpadDir(defender.facing);
+    const bool holdingStandBack = direction == 4 ||
+        inputBuffers_[defenderIdx].isHeld(BTN_BLOCK, curFrame);
+    const bool holdingCrouchBack = direction == 1;
+    if (move.height == HitHeight::Mid) return holdingStandBack || holdingCrouchBack;
+    if (move.height == HitHeight::Low) return holdingCrouchBack;
+    if (move.height == HitHeight::Overhead) return holdingStandBack;
+    return false;
+}
+
 void Simulation::applyDamageAndHit(size_t attackerIdx, size_t defenderIdx, const MoveDef& move,
-                                   bool blocked, bool counterHit) {
+                                   bool blocked, bool counterHit, i32 attackFacing) {
     PlayerState& atk = state_.players[attackerIdx];
     PlayerState& def = state_.players[defenderIdx];
     const CharacterDef& defChar = characterDef(defenderIdx);
+    const i32 pushFacing = (attackFacing == 0) ? atk.facing : attackFacing;
 
     atk.moveHitConnected = true;
     atk.attackHitConfirm = true;
@@ -527,7 +609,7 @@ void Simulation::applyDamageAndHit(size_t attackerIdx, size_t defenderIdx, const
                         : FighterStateId::BlockStand;
         def.stateFrame = 0;
         def.stunRemaining = move.blockstunF;
-        def.velX = atk.facing * (move.pushback / 5);
+        def.velX = pushFacing * (move.pushback / 5);
         atk.meter = std::min(kMaxMeter, atk.meter + std::max(4, move.meterGainHit / 2));
         def.meter = std::min(kMaxMeter, def.meter + 5);
         state_.hitstopFrames = std::max(state_.hitstopFrames, std::max(4, move.hitstopF - 2));
@@ -559,6 +641,13 @@ void Simulation::applyDamageAndHit(size_t attackerIdx, size_t defenderIdx, const
         }
     } else if (atk.charId == CharacterId::Ogun && atk.mechanicMode == 1 && atk.mechanicTimer > 0) {
         dmg = (dmg * 115) / 100;
+    } else if (atk.charId == CharacterId::Eshu && atk.mechanicMode == 1 && atk.mechanicTimer > 0) {
+        dmg = (dmg * 112) / 100;
+        atk.mechanicMode = 0;
+        atk.mechanicTimer = 0;
+    } else if (atk.charId == CharacterId::Olokun && atk.mechanicValue >= 60) {
+        dmg = (dmg * 115) / 100;
+        atk.mechanicValue -= 60;
     }
 
     i32 extraHitstun = counterHit ? 3 : 0;
@@ -579,6 +668,9 @@ void Simulation::applyDamageAndHit(size_t attackerIdx, size_t defenderIdx, const
         dmg = (dmg * 90) / 100;
     } else if (def.charId == CharacterId::Oya && def.mechanicMode == 1) {
         dmg = (dmg * 110) / 100;
+    } else if (def.charId == CharacterId::BabaluAye && def.mechanicMode == 1 &&
+               def.mechanicTimer > 0) {
+        dmg = (dmg * 80) / 100;
     }
 
     if (def.charId == CharacterId::Ikenga && def.mechanicValue > 0) {
@@ -593,10 +685,16 @@ void Simulation::applyDamageAndHit(size_t attackerIdx, size_t defenderIdx, const
     def.meter = std::min(kMaxMeter, def.meter + 8);
     state_.hitstopFrames = std::max(state_.hitstopFrames, move.hitstopF);
 
+    if (atk.charId == CharacterId::Aja && atk.mechanicMode == 1 && atk.mechanicTimer > 0) {
+        atk.hp = std::min(getCharacterDef(atk.charId).maxHealth, atk.hp + 200);
+        atk.mechanicMode = 0;
+        atk.mechanicTimer = 0;
+    }
+
     if (def.hp <= 0) {
         def.state = FighterStateId::KO;
         def.stateFrame = 0;
-        def.velX = atk.facing * 90;
+        def.velX = pushFacing * 90;
         def.velY = 130;
         return;
     }
@@ -612,19 +710,45 @@ void Simulation::applyDamageAndHit(size_t attackerIdx, size_t defenderIdx, const
         def.state = FighterStateId::HitstunAir;
         const i32 jugglePenalty = std::min(80, (atk.comboCount - 1) * 15);
         def.velY = std::max(90, (move.launchY > 0 ? move.launchY : 150) - jugglePenalty);
-        def.velX = atk.facing * (move.pushback / 6);
+        def.velX = pushFacing * (move.pushback / 6);
     } else if (def.state == FighterStateId::Crouch) {
         def.state = FighterStateId::HitstunCrouch;
-        def.velX = atk.facing * (move.pushback / 5);
+        def.velX = pushFacing * (move.pushback / 5);
     } else {
         def.state = FighterStateId::HitstunStand;
-        def.velX = atk.facing * (move.pushback / 5);
+        def.velX = pushFacing * (move.pushback / 5);
     }
     def.stateFrame = 0;
     def.stunRemaining = move.hitstunF + extraHitstun;
 }
 
 void Simulation::resolveCombat() {
+    for (size_t ownerIdx = 0; ownerIdx < state_.players.size(); ++ownerIdx) {
+        PlayerState& owner = state_.players[ownerIdx];
+        if (!isAttackState(owner.state) || owner.moveHitConnected) continue;
+
+        const MoveDef& move = characterDef(ownerIdx).moveForState(owner.state);
+        if (!move.spawnsProjectile || !move.isActiveAt(owner.stateFrame)) continue;
+
+        auto slot = std::find_if(state_.projectiles.begin(), state_.projectiles.end(),
+                                 [](const ProjectileState& projectile) { return !projectile.active; });
+        if (slot == state_.projectiles.end()) continue;
+
+        *slot = ProjectileState{
+            true,
+            static_cast<u8>(ownerIdx),
+            move.stateId,
+            owner.facing,
+            owner.posX + owner.facing * move.hitbox.offsetX,
+            owner.posY + move.hitbox.offsetY,
+            owner.facing * move.projSpeedX,
+            move.projHalfW,
+            move.projHalfH,
+            move.projLifetimeF
+        };
+        owner.moveHitConnected = true;
+    }
+
     Recti box0{}, box1{};
     MoveDef move0{}, move1{};
     const bool active0 = state_.players[0].activeHitbox(characterDef(0), box0, move0) && !state_.players[0].moveHitConnected;
@@ -680,7 +804,8 @@ void Simulation::resolveCombat() {
         const size_t defIdx = atkIdx ^ 1U;
         const PlayerState& def = state_.players[defIdx];
 
-        if (def.state == FighterStateId::KO || def.state == FighterStateId::Knockdown) {
+        if (def.state == FighterStateId::KO || def.state == FighterStateId::Knockdown ||
+            def.state == FighterStateId::Breaker) {
             continue;
         }
 
@@ -707,23 +832,7 @@ void Simulation::resolveCombat() {
             }
         }
 
-        // Determine block
-        bool blocked = false;
-        if (atkMove.height != HitHeight::Throw && atkMove.height != HitHeight::Unblockable &&
-            def.posY == kGroundY && (isNeutralControllable(def.state) || isBlockState(def.state))) {
-            const u32 curFrame = (state_.frame > 0) ? (state_.frame - 1) : 0;
-            const u8 defDir = inputBuffers_[defIdx].atFrame(curFrame).toNumpadDir(def.facing);
-            const bool holdingStandBack = (defDir == 4);
-            const bool holdingCrouchBack = (defDir == 1);
-
-            if (atkMove.height == HitHeight::Mid) {
-                blocked = holdingStandBack || holdingCrouchBack;
-            } else if (atkMove.height == HitHeight::Low) {
-                blocked = holdingCrouchBack;
-            } else if (atkMove.height == HitHeight::Overhead) {
-                blocked = holdingStandBack;
-            }
-        }
+        const bool blocked = isAttackBlocked(defIdx, atkMove);
 
         const bool counter = isAttackState(def.state);
         hits[atkIdx] = PendingHit{true, blocked, counter, atkMove};
@@ -733,6 +842,29 @@ void Simulation::resolveCombat() {
         if (hits[atkIdx].valid) {
             applyDamageAndHit(atkIdx, atkIdx ^ 1U, hits[atkIdx].move, hits[atkIdx].blocked, hits[atkIdx].counter);
         }
+    }
+
+    for (auto& projectile : state_.projectiles) {
+        if (!projectile.active) continue;
+        const size_t ownerIdx = projectile.ownerIndex;
+        const size_t defenderIdx = ownerIdx ^ 1U;
+        const PlayerState& defender = state_.players[defenderIdx];
+        if (defender.state == FighterStateId::KO || defender.state == FighterStateId::Knockdown ||
+            defender.state == FighterStateId::Breaker) {
+            continue;
+        }
+
+        const Recti projectileBox{
+            projectile.posX, projectile.posY, projectile.halfW, projectile.halfH
+        };
+        if (!projectileBox.overlaps(defender.hurtbox(characterDef(defenderIdx)))) continue;
+
+        const MoveDef& projectileMove =
+            getCharacterDef(state_.players[ownerIdx].charId).moveForState(projectile.sourceMove);
+        const bool blocked = isAttackBlocked(defenderIdx, projectileMove);
+        const bool counter = isAttackState(defender.state);
+        applyDamageAndHit(ownerIdx, defenderIdx, projectileMove, blocked, counter, projectile.facing);
+        projectile.active = false;
     }
 }
 

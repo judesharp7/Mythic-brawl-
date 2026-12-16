@@ -177,6 +177,90 @@ void GlesRenderer::render(const RenderSnapshot& snap, const TouchControlMapper& 
                  snap.stage.accentColor[1] / 255.0f,
                  snap.stage.accentColor[2] / 255.0f, 0.85f);
 
+    const float accentR = snap.stage.accentColor[0] / 255.0f;
+    const float accentG = snap.stage.accentColor[1] / 255.0f;
+    const float accentB = snap.stage.accentColor[2] / 255.0f;
+    switch (snap.stage.theme) {
+        case StageTheme::Training:
+            for (int line = 1; line < 8; ++line) {
+                drawQuadNorm(line * 0.125f, 0.52f, 0.002f, 0.25f, 0.7f, 0.76f, 0.84f, 0.18f);
+            }
+            break;
+        case StageTheme::StormCourtyard:
+            drawQuadNorm(0.12f, 0.44f, 0.07f, 0.29f, 0.28f, 0.29f, 0.43f, 0.9f);
+            drawQuadNorm(0.81f, 0.44f, 0.07f, 0.29f, 0.28f, 0.29f, 0.43f, 0.9f);
+            drawQuadNorm(0.10f, 0.43f, 0.80f, 0.025f, accentR, accentG, accentB, 0.72f);
+            break;
+        case StageTheme::CarvedArena:
+            for (int marker = 0; marker < 5; ++marker) {
+                drawQuadNorm(0.17f + marker * 0.16f, 0.56f, 0.035f, 0.17f,
+                             0.30f, 0.18f, 0.10f, 0.82f);
+                drawQuadNorm(0.18f + marker * 0.16f, 0.58f, 0.012f, 0.12f,
+                             accentR, accentG, accentB, 0.58f);
+            }
+            break;
+        case StageTheme::SacredGrove:
+            for (int tree = 0; tree < 5; ++tree) {
+                const float x = 0.08f + tree * 0.205f;
+                drawQuadNorm(x + 0.07f, 0.45f, 0.035f, 0.23f, 0.19f, 0.20f, 0.13f, 0.92f);
+                drawQuadNorm(x, 0.48f, 0.17f, 0.12f, 0.20f, 0.34f, 0.23f, 0.8f);
+            }
+            break;
+        case StageTheme::RoyalPalace:
+            drawQuadNorm(0.17f, 0.45f, 0.055f, 0.27f, 0.36f, 0.18f, 0.12f, 0.94f);
+            drawQuadNorm(0.77f, 0.45f, 0.055f, 0.27f, 0.36f, 0.18f, 0.12f, 0.94f);
+            drawQuadNorm(0.14f, 0.43f, 0.72f, 0.035f, accentR, accentG, accentB, 0.85f);
+            drawQuadNorm(0.25f, 0.64f, 0.50f, 0.018f, accentR, accentG, accentB, 0.46f);
+            break;
+        case StageTheme::MoltenForge:
+            drawQuadNorm(0.0f, 0.70f, 1.0f, 0.055f, 0.20f, 0.08f, 0.04f, 0.95f);
+            for (int vent = 0; vent < 4; ++vent) {
+                drawQuadNorm(0.12f + vent * 0.24f, 0.65f, 0.075f, 0.12f,
+                             0.24f, 0.18f, 0.16f, 0.96f);
+                drawQuadNorm(0.145f + vent * 0.24f, 0.67f, 0.025f, 0.055f,
+                             accentR, accentG, accentB, 0.8f);
+            }
+            break;
+        case StageTheme::TempestGate:
+            drawQuadNorm(0.16f, 0.44f, 0.055f, 0.30f, 0.28f, 0.19f, 0.34f, 0.92f);
+            drawQuadNorm(0.79f, 0.44f, 0.055f, 0.30f, 0.28f, 0.19f, 0.34f, 0.92f);
+            drawQuadNorm(0.24f, 0.54f, 0.52f, 0.009f, accentR, accentG, accentB, 0.38f);
+            drawQuadNorm(0.29f, 0.60f, 0.42f, 0.009f, accentR, accentG, accentB, 0.28f);
+            break;
+        case StageTheme::AbyssalCrossroads:
+            drawQuadNorm(0.0f, 0.56f, 1.0f, 0.045f, 0.22f, 0.16f, 0.14f, 0.86f);
+            drawQuadNorm(0.47f, 0.44f, 0.06f, 0.34f, 0.22f, 0.16f, 0.14f, 0.86f);
+            for (int marker = 0; marker < 4; ++marker) {
+                const float x = 0.14f + marker * 0.23f;
+                drawQuadNorm(x, 0.48f, 0.045f, 0.08f, accentR, accentG, accentB, 0.85f);
+                drawQuadNorm(x + 0.012f, 0.60f, 0.021f, 0.055f, accentR, accentG, accentB, 0.6f);
+            }
+            break;
+        case StageTheme::SunkenTemple:
+            for (int ripple = 0; ripple < 4; ++ripple) {
+                drawQuadNorm(0.0f, 0.49f + ripple * 0.045f, 1.0f, 0.008f,
+                             accentR, accentG, accentB, 0.18f);
+            }
+            drawQuadNorm(0.17f, 0.45f, 0.05f, 0.29f, 0.18f, 0.31f, 0.38f, 0.86f);
+            drawQuadNorm(0.78f, 0.45f, 0.05f, 0.29f, 0.18f, 0.31f, 0.38f, 0.86f);
+            break;
+        case StageTheme::VolcanicPit:
+            drawQuadNorm(0.0f, 0.67f, 1.0f, 0.055f, 0.19f, 0.11f, 0.10f, 0.9f);
+            drawQuadNorm(0.08f, 0.48f, 0.15f, 0.22f, 0.24f, 0.20f, 0.18f, 0.96f);
+            drawQuadNorm(0.29f, 0.53f, 0.13f, 0.17f, 0.28f, 0.22f, 0.20f, 0.96f);
+            drawQuadNorm(0.58f, 0.50f, 0.14f, 0.20f, 0.26f, 0.20f, 0.18f, 0.96f);
+            drawQuadNorm(0.79f, 0.47f, 0.13f, 0.23f, 0.22f, 0.18f, 0.17f, 0.96f);
+            drawQuadNorm(0.0f, 0.72f, 1.0f, 0.012f, accentR, accentG, accentB, 0.62f);
+            break;
+    }
+
+    for (const auto& projectile : snap.projectiles) {
+        if (projectile.active) {
+            drawWorldRect(projectile.bounds, camX, aspect,
+                          projectile.color[0], projectile.color[1], projectile.color[2], 0.9f);
+        }
+    }
+
     // Fighters
     for (size_t i = 0; i < 2; ++i) {
         const auto& f = snap.fighters[i];

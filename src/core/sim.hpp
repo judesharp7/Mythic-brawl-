@@ -44,6 +44,19 @@ enum class RoundPhase : u8 {
     MatchOver
 };
 
+struct ProjectileState {
+    bool active = false;
+    u8 ownerIndex = 0;
+    FighterStateId sourceMove = FighterStateId::Special1;
+    i32 facing = 1;
+    i32 posX = 0;
+    i32 posY = 0;
+    i32 velX = 0;
+    i32 halfW = 180;
+    i32 halfH = 140;
+    i32 lifetimeFrames = 0;
+};
+
 struct MatchState {
     u32 frame = 0;
     u32 roundNumber = 1;
@@ -55,6 +68,7 @@ struct MatchState {
     StageId stage = StageId::SacredOathGround;
 
     std::array<PlayerState, 2> players{};
+    std::array<ProjectileState, kMaxProjectiles> projectiles{};
     std::array<u8, 2> roundWins{0, 0};
     i32 winnerIndex = -1;  // -1 none/draw, 0 P1, 1 P2
     u32 lastClashFrame = 0;
@@ -89,8 +103,11 @@ private:
     bool tryStartAttack(size_t idx, const CharacterDef& def, bool allowCancel);
     void stepPlayerPhysicsAndState(size_t idx, const CharacterDef& def);
     void resolvePushboxes();
+    void advanceProjectiles();
     void resolveCombat();
-    void applyDamageAndHit(size_t attackerIdx, size_t defenderIdx, const MoveDef& move, bool blocked, bool counterHit);
+    void applyDamageAndHit(size_t attackerIdx, size_t defenderIdx, const MoveDef& move,
+                           bool blocked, bool counterHit, i32 attackFacing = 0);
+    [[nodiscard]] bool isAttackBlocked(size_t defenderIdx, const MoveDef& move) const;
     void checkRoundEnd();
 };
 

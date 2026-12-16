@@ -37,6 +37,7 @@ enum class FighterStateId : u8 {
     KO,
     Win,
     Intro,
+    Breaker,
     Count
 };
 
@@ -87,6 +88,11 @@ struct MoveDef {
     u16 cancelInto = CANCEL_NONE;
     bool clashEligible = false;
     bool hasArmor = false;
+    bool spawnsProjectile = false;
+    i32 projSpeedX = 0;
+    i32 projHalfW = 180;
+    i32 projHalfH = 140;
+    i32 projLifetimeF = 75;
     HitboxDef hitbox{};
 
     [[nodiscard]] constexpr i32 totalFrames() const {

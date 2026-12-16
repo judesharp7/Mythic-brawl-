@@ -21,7 +21,9 @@ inline constexpr i32 kMaxHealth = 10000;
 inline constexpr i32 kMaxMeter = 300;
 inline constexpr i32 kExCost = 50;
 inline constexpr i32 kSuperCost = 100;
+inline constexpr i32 kBreakerCost = 100;
 inline constexpr i32 kUltimateCost = 300;
+inline constexpr size_t kMaxProjectiles = 4;
 inline constexpr i32 kRoundSeconds = 99;
 inline constexpr i32 kRoundFrames = kRoundSeconds * kTickRateHz;
 inline constexpr i32 kStageHalfWidth = 6000;  // +-6.0 m
@@ -52,13 +54,17 @@ struct Recti {
 };
 
 enum class CharacterId : u8 {
-    Amadioha = 0,
-    Ikenga   = 1,
-    Ala      = 2,
-    Shango   = 3,
-    Ogun     = 4,
-    Oya      = 5,
-    Count    = 6
+    Amadioha  = 0,
+    Ikenga    = 1,
+    Ala       = 2,
+    Shango    = 3,
+    Ogun      = 4,
+    Oya       = 5,
+    Eshu      = 6,
+    BabaluAye = 7,
+    Aja       = 8,
+    Olokun    = 9,
+    Count     = 10
 };
 
 enum class StageId : u8 {
@@ -69,7 +75,10 @@ enum class StageId : u8 {
     OyoPalaceCourtyard = 4,
     IronRoadForge      = 5,
     MarketplaceGate    = 6,
-    Count              = 7
+    CrossroadsAbyss    = 7,
+    SunkenTrench       = 8,
+    VolcanicBasalt     = 9,
+    Count              = 10
 };
 
 /// Deterministic FNV-1a 64-bit hash helper for state checksums.

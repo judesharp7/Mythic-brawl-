@@ -192,6 +192,8 @@ int32_t handleInput(android_app* app, AInputEvent* event) {
             case AKEYCODE_V:           bit = BTN_SPECIAL; break;
             case AKEYCODE_BUTTON_R1:
             case AKEYCODE_F:           bit = BTN_THROW; break;
+            case AKEYCODE_BUTTON_L1:
+            case AKEYCODE_G:           bit = BTN_BLOCK; break;
             default: break;
         }
         if (bit != 0) {

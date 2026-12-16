@@ -16,6 +16,7 @@ enum ButtonBits : u16 {
     BTN_HEAVY   = 1 << 6,
     BTN_SPECIAL = 1 << 7,
     BTN_THROW   = 1 << 8,
+    BTN_BLOCK   = 1 << 9,
 };
 
 enum class MotionCommand : u8 {

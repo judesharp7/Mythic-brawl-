@@ -25,7 +25,7 @@ struct TouchButtonLayout {
 class TouchControlMapper {
 public:
     static constexpr size_t kMaxPointers = 8;
-    static constexpr size_t kNumActionButtons = 5;
+    static constexpr size_t kNumActionButtons = 6;
 
     TouchControlMapper();
 

@@ -51,9 +51,12 @@ void runInputParserTests() {
     mapper.setTouch(0, mapper.stickCenterX() + 0.08f, mapper.stickCenterY(), true);
     const auto& lightLayout = mapper.buttonLayouts()[0];
     mapper.setTouch(1, lightLayout.cx, lightLayout.cy, true);
+    const auto& blockLayout = mapper.buttonLayouts()[5];
+    mapper.setTouch(2, blockLayout.cx, blockLayout.cy, true);
     const u16 sampled = mapper.sampleButtons();
     MB_CHECK((sampled & BTN_RIGHT) != 0);
     MB_CHECK((sampled & BTN_LIGHT) != 0);
+    MB_CHECK((sampled & BTN_BLOCK) != 0);
 
     mapper.clearAllTouches();
     mapper.setGamepadAxis(-0.8f, 0.9f);
