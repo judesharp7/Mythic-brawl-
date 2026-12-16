@@ -2,6 +2,17 @@ plugins {
     id("com.android.application")
 }
 
+val releaseStoreFile = providers.gradleProperty("mythicReleaseStoreFile").orNull
+val releaseStorePassword = providers.gradleProperty("mythicReleaseStorePassword").orNull
+val releaseKeyAlias = providers.gradleProperty("mythicReleaseKeyAlias").orNull
+val releaseKeyPassword = providers.gradleProperty("mythicReleaseKeyPassword").orNull
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.mythicbrawl.game"
     compileSdk = 34
@@ -25,9 +36,25 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = file(requireNotNull(releaseStoreFile))
+                storePassword = requireNotNull(releaseStorePassword)
+                keyAlias = requireNotNull(releaseKeyAlias)
+                keyPassword = requireNotNull(releaseKeyPassword)
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                null
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -36,6 +63,17 @@ android {
         debug {
             isDebuggable = true
             isJniDebuggable = true
+        }
+    }
+
+    tasks.configureEach {
+        if (name == "preReleaseBuild") {
+            doFirst {
+                check(hasReleaseSigning) {
+                    "Release signing is not configured. Add the four mythicRelease* properties " +
+                        "to ~/.gradle/gradle.properties; see README.md for setup."
+                }
+            }
         }
     }
 

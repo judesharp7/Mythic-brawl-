@@ -2,6 +2,7 @@
 
 #ifdef __ANDROID__
 #include "core/sim.hpp"
+#include "game/sparring_ai.hpp"
 #include "platform_android/touch_controls.hpp"
 #include "render/gles_renderer.hpp"
 
@@ -204,26 +205,6 @@ int32_t handleInput(android_app* app, AInputEvent* event) {
         }
     }
     return 0;
-}
-
-InputFrame computeSparringAiInput(const MatchState& st) {
-    InputFrame out{st.frame, 0};
-    const auto& p1 = st.players[0];
-    const auto& p2 = st.players[1];
-    const i32 dist = p1.posX - p2.posX;
-    const i32 absDist = (dist >= 0) ? dist : -dist;
-
-    if (absDist > 1100) {
-        out.buttons |= (dist < 0) ? BTN_LEFT : BTN_RIGHT;
-    } else if ((st.frame % 90U) == 10U) {
-        out.buttons |= BTN_LIGHT;
-    } else if ((st.frame % 150U) == 40U) {
-        out.buttons |= BTN_MEDIUM;
-    } else if ((st.frame % 180U) >= 120U && (st.frame % 180U) <= 145U) {
-        // Occasionally block
-        out.buttons |= (p2.facing > 0) ? BTN_LEFT : BTN_RIGHT;
-    }
-    return out;
 }
 
 }  // namespace

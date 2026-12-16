@@ -20,6 +20,29 @@ target_include_directories(mythic_core PUBLIC
 target_compile_options(mythic_core PRIVATE
     -Wall -Wextra -Wpedantic -fno-exceptions -fno-rtti
 )
+set_target_properties(mythic_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+add_library(mythic_unity_api STATIC
+    unity/Native/mythic_unity_api.cpp
+)
+target_include_directories(mythic_unity_api PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/unity/Native
+)
+target_link_libraries(mythic_unity_api PUBLIC mythic_core)
+target_compile_options(mythic_unity_api PRIVATE
+    -Wall -Wextra -Wpedantic -fno-exceptions -fno-rtti
+)
+
+add_library(mythic_unity SHARED
+    unity/Native/mythic_unity_api.cpp
+)
+target_link_libraries(mythic_unity PRIVATE mythic_core)
+target_include_directories(mythic_unity PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/unity/Native
+)
+target_compile_options(mythic_unity PRIVATE
+    -Wall -Wextra -Wpedantic -fno-exceptions -fno-rtti
+)
 
 enable_testing()
 
@@ -29,9 +52,10 @@ add_executable(mythic_tests
     tests/test_combat_fsm.cpp
     tests/test_sim_determinism.cpp
     tests/test_rollback_net.cpp
+    tests/test_unity_api.cpp
 )
 
-target_link_libraries(mythic_tests PRIVATE mythic_core)
+target_link_libraries(mythic_tests PRIVATE mythic_core mythic_unity_api)
 target_compile_options(mythic_tests PRIVATE
     -Wall -Wextra -Wpedantic -fno-exceptions -fno-rtti
 )

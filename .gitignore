@@ -1,6 +1,13 @@
 # Build directories
 build-host/
 build-android/
+build-unity-android/
+unity/Library/
+unity/Temp/
+unity/Obj/
+unity/Logs/
+unity/UserSettings/
+unity/Builds/
 android/.gradle/
 android/.cxx/
 android/app/.cxx/
@@ -14,4 +21,5 @@ android/local.properties
 *.iml
 *.apk
 *.aab
+*.so
 .DS_Store

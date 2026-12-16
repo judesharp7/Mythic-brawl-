@@ -5,6 +5,7 @@ void runInputParserTests();
 void runCombatFsmTests();
 void runSimDeterminismTests();
 void runRollbackNetTests();
+void runUnityApiTests();
 
 int main() {
     std::printf("=== Mythic Brawl C++ Test Suite ===\n");
@@ -12,6 +13,7 @@ int main() {
     runCombatFsmTests();
     runSimDeterminismTests();
     runRollbackNetTests();
+    runUnityApiTests();
 
     const int fails = mythic_test::failCount();
     const int checks = mythic_test::checkCount();

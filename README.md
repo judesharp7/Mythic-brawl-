@@ -13,6 +13,27 @@
 
 The original arenas include a carved village square, sacred grove, royal courtyard, iron forge, four-way crossroads, sunken temple, and basalt highland. Eshu and Olokun have persistent ranged specials; a 100-point meter breaker is available by pressing guard + special during hitstun. On Android keyboards, **Z/X/C** are light/medium/heavy, **V** is special, **F** is throw, and **G** is guard; controller **L1** also guards. The on-screen **B** button guards mid and overhead attacks, while directional back/down-back guard continues to cover lows.
 
+The original itch.io project cover is maintained at `assets/itch-cover.png`.
+
+## Unity Front End
+
+The Unity project in `unity/` provides a stylized 2.5D presentation over the same deterministic C++ combat simulation. It includes a ten-fighter roster with move/power details, ten selectable arenas, an AI sparring opponent, touch controls, match HUD, and an original Android app icon. Unity renders at 30 FPS while the native simulation advances at 60 Hz. The Unity scene uses no runtime physics.
+
+### Build the Native Plugin
+```bash
+source scripts/setup-android-env.sh
+bash scripts/build-unity-android-plugin.sh
+```
+
+For Unity Editor play mode on Linux, also build the host plugin:
+```bash
+bash scripts/build-unity-editor-plugin.sh
+```
+
+Open `unity/` with Unity 2022.3 LTS and install its Android Build Support module. After the project finishes importing, choose **Mythic Brawl → Generate Playable Scene** from the editor menu. This creates the startup scene, registers it for builds, sets landscape orientation and ARM64 Android settings, and applies the app icon. Select that scene and press Play, or build an Android player from the Build Settings window.
+
+In the Unity version, keyboard controls are arrows to move, **Z/X/C** for light/medium/heavy attacks, **V** for special, **F** for throw, and **G** for block. Android builds use on-screen directional and action buttons. The sparring opponent is controlled by the shared native AI.
+
 ## Quick Build & Test
 
 ### 1. Host C++20 Unit & Determinism Tests
@@ -30,3 +51,28 @@ cd android
 ./gradlew :app:assembleDebug
 ```
 Output APK: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### 3. Signed Android Release APK
+Create a release key outside the repository. `keytool` will prompt for the passwords; do not put them in a command, source file, or chat:
+```bash
+mkdir -p "$HOME/.local/share/mythic-brawl"
+keytool -genkeypair -v \
+  -keystore "$HOME/.local/share/mythic-brawl/release-key.jks" \
+  -alias mythicbrawl -keyalg RSA -keysize 3072 -validity 10000
+```
+
+Add these properties to `~/.gradle/gradle.properties` (use the actual absolute keystore path and your locally chosen passwords). Keep this file private (`chmod 600`) and never commit it:
+```properties
+mythicReleaseStoreFile=/absolute/path/to/release-key.jks
+mythicReleaseStorePassword=your-local-store-password
+mythicReleaseKeyAlias=mythicbrawl
+mythicReleaseKeyPassword=your-local-key-password
+```
+
+Back up the keystore and passwords securely; future app updates must use the same signing key. Then build:
+```bash
+source scripts/setup-android-env.sh
+cd android
+./gradlew :app:assembleRelease
+```
+The signed APK is written to `android/app/build/outputs/apk/release/app-release.apk`. Release builds fail early if signing properties are missing.
