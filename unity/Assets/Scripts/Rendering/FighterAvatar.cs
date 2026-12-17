@@ -147,12 +147,12 @@ namespace MythicBrawl.Unity
             part.transform.localPosition = position;
             part.transform.localScale = scale;
             part.GetComponent<Renderer>().sharedMaterial = material;
-            Collider collider = part.GetComponent<Collider>();
+            Component collider = part.GetComponent("Collider");
             if (collider != null) Destroy(collider);
             return part.transform;
         }
 
-        private static Material CreateMaterial(Color color)
+        private Material CreateMaterial(Color color)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");

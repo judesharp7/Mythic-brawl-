@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace MythicBrawl.Unity
 {
     [StructLayout(LayoutKind.Sequential)]
-    internal struct NativePlayerSnapshot
+    public struct NativePlayerSnapshot
     {
         public int CharacterId;
         public int PosXMilli;
@@ -21,7 +21,7 @@ namespace MythicBrawl.Unity
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct NativeMatchSnapshot
+    public struct NativeMatchSnapshot
     {
         public uint Frame;
         public uint RoundNumber;
@@ -32,7 +32,7 @@ namespace MythicBrawl.Unity
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct NativeCharacterInfo
+    public struct NativeCharacterInfo
     {
         public IntPtr Name;
         public IntPtr Title;
@@ -47,7 +47,7 @@ namespace MythicBrawl.Unity
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct NativeMoveInfo
+    public struct NativeMoveInfo
     {
         public IntPtr Name;
         public int StartupFrames;
@@ -62,7 +62,7 @@ namespace MythicBrawl.Unity
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct NativeStageInfo
+    public struct NativeStageInfo
     {
         public IntPtr Name;
         public IntPtr Subtitle;

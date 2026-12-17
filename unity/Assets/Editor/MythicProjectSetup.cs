@@ -43,6 +43,13 @@ namespace MythicBrawl.Unity.Editor
             Debug.Log("Generated the Mythic Brawl scene and Android player settings.");
         }
 
+        [MenuItem("Mythic Brawl/Play Game")]
+        public static void PlayGame()
+        {
+            EditorSceneManager.OpenScene(ScenePath);
+            EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
+        }
+
         private static void SetAndroidIcon()
         {
             Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);

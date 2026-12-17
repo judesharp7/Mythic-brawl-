@@ -96,14 +96,14 @@ namespace MythicBrawl.Unity
         {
             if (!matchActive) return;
 
-            ushort input = MythicInput.HeldButtons | ReadKeyboard();
+            ushort input = (ushort)(MythicInput.HeldButtons | ReadKeyboard());
             simulationAccumulator = Mathf.Min(simulationAccumulator + Time.unscaledDeltaTime,
                 SimulationStepSeconds * MaxCatchUpSteps);
 
             int steps = 0;
             while (simulationAccumulator >= SimulationStepSeconds && steps < MaxCatchUpSteps)
             {
-                MythicNative.Step(input);
+                MythicNative.Step((ushort)input);
                 simulationAccumulator -= SimulationStepSeconds;
                 ++steps;
             }
@@ -464,7 +464,7 @@ namespace MythicBrawl.Unity
             rect.offsetMin = new Vector2(8f, 4f);
             rect.offsetMax = new Vector2(-8f, -4f);
             Text text = label.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.text = content;
             text.fontSize = fontSize;
             text.color = color;

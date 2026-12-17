@@ -93,7 +93,7 @@ namespace MythicBrawl.Unity
             var material = new Material(shader) { color = color };
             materials.Add(material);
             part.GetComponent<Renderer>().sharedMaterial = material;
-            Collider collider = part.GetComponent<Collider>();
+            Component collider = part.GetComponent("Collider");
             if (collider != null) Destroy(collider);
         }
 

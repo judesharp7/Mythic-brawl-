@@ -30,7 +30,7 @@ For Unity Editor play mode on Linux, also build the host plugin:
 bash scripts/build-unity-editor-plugin.sh
 ```
 
-Open `unity/` with Unity 2022.3 LTS and install its Android Build Support module. After the project finishes importing, choose **Mythic Brawl → Generate Playable Scene** from the editor menu. This creates the startup scene, registers it for builds, sets landscape orientation and ARM64 Android settings, and applies the app icon. Select that scene and press Play, or build an Android player from the Build Settings window.
+Open `unity/` with Unity 2022.3 LTS and install its Android Build Support module. After the project finishes importing, choose **Mythic Brawl → Generate Playable Scene** from the editor menu. This creates the startup scene, registers it for builds, sets landscape orientation and ARM64 Android settings, and applies the app icon. Choose **Mythic Brawl → Play Game** to open the scene and enter Play mode, or select the scene and press Play manually.
 
 In the Unity version, keyboard controls are arrows to move, **Z/X/C** for light/medium/heavy attacks, **V** for special, **F** for throw, and **G** for block. Android builds use on-screen directional and action buttons. The sparring opponent is controlled by the shared native AI.
 
