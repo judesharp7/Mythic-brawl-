@@ -34,6 +34,27 @@ Open `unity/` with Unity 2022.3 LTS and install its Android Build Support module
 
 In the Unity version, keyboard controls are arrows to move, **Z/X/C** for light/medium/heavy attacks, **V** for special, **F** for throw, and **G** for block. Android builds use on-screen directional and action buttons. The sparring opponent is controlled by the shared native AI.
 
+## Ship the Linux Build to itch.io
+
+The repository ships a repeatable Linux build/package pipeline. It builds the Unity
+player headlessly and zips the result for itch.io:
+
+```bash
+bash scripts/build-unity-linux.sh   # -> dist/MythicBrawl-linux-x86_64.zip
+```
+
+Configure the itch.io target and push with butler:
+
+```bash
+export ITCH_TARGET="yourname/mythic-brawl"
+butler login                        # one-time browser authentication
+bash scripts/deploy-itch.sh         # butler push dist/...zip  $ITCH_TARGET:linux
+```
+
+`UNITY_EDITOR` and `UNITY_COMPAT_LIB` can be overridden if Unity is installed
+elsewhere. On recent Linux distributions Unity 2022.3 needs the bundled
+`libxml2.so.2` compatibility library (handled automatically by the script).
+
 ## Quick Build & Test
 
 ### 1. Host C++20 Unit & Determinism Tests

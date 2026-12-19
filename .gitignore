@@ -8,6 +8,8 @@ unity/Obj/
 unity/Logs/
 unity/UserSettings/
 unity/Builds/
+unity/Build/
+dist/
 android/.gradle/
 android/.cxx/
 android/app/.cxx/
