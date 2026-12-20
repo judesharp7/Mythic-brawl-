@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Source this file:  source /home/uchenna/MythicBrawl/scripts/setup-android-env.sh
+# Source from the repository root:  source scripts/setup-android-env.sh
 
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"

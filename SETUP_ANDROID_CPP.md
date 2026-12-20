@@ -4,7 +4,7 @@ This folder contains the project planning docs and the setup instructions to bui
 
 ## Project folder (give this to yourself / open on your PC)
 
-**Directory:** `/home/uchenna/MythicBrawl`
+**Directory:** the repository root (for example `~/MythicBrawl-upgraded`)
 
 Contents:
 - `docs/PRD.md` — Product Requirements Document

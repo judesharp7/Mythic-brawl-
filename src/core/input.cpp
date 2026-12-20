@@ -82,6 +82,30 @@ bool InputBuffer::isHeld(ButtonBits btn, u32 currentFrame) const {
 
 namespace {
 
+bool matchDoubleTap(const InputBuffer& buffer, u8 targetDir, i32 facing,
+                    u32 currentFrame, u32 window) {
+    const u32 w = (window > InputBuffer::kCapacity) ? InputBuffer::kCapacity : window;
+    const u32 start = (currentFrame >= w) ? (currentFrame - w + 1) : 0;
+
+    bool sawFirstTap = false;
+    u32 firstFrame = 0;
+    u8 previousDir = 5;
+
+    for (u32 f = start; f <= currentFrame; ++f) {
+        const u8 dir = buffer.atFrame(f).toNumpadDir(facing);
+        if (dir == targetDir && previousDir != targetDir) {
+            if (!sawFirstTap) {
+                sawFirstTap = true;
+                firstFrame = f;
+            } else {
+                return (f - firstFrame) <= w;
+            }
+        }
+        previousDir = dir;
+    }
+    return false;
+}
+
 bool matchSubsequence(const u8* dirs, size_t len, const u8* seq, size_t seqLen) {
     size_t s = 0;
     for (size_t i = 0; i < len && s < seqLen; ++i) {
@@ -132,6 +156,14 @@ bool InputBuffer::detectMotion(MotionCommand cmd, i32 facing, u32 currentFrame, 
         default:
             return false;
     }
+}
+
+bool InputBuffer::detectDoubleTapForward(i32 facing, u32 currentFrame, u32 window) const {
+    return matchDoubleTap(*this, 6, facing, currentFrame, window);
+}
+
+bool InputBuffer::detectDoubleTapBack(i32 facing, u32 currentFrame, u32 window) const {
+    return matchDoubleTap(*this, 4, facing, currentFrame, window);
 }
 
 }  // namespace mythic

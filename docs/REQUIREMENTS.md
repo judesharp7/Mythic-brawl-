@@ -1,5 +1,8 @@
 # Software & Product Requirements Specification (SRS)
 ## Mythic Brawl: Gods of the Anvil and Thunder
+
+> **Historical planning document:** describes the original six-character PC/console scope. The shipped native Android v1.1.0 scope is documented in [`README.md`](../README.md) and [`UPGRADE_NOTES.md`](./UPGRADE_NOTES.md).
+
 **Version:** 1.0  
 **Date:** 2026-12-15  
 **Related:** [PRD.md](./PRD.md)

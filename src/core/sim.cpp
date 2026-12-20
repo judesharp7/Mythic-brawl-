@@ -173,7 +173,10 @@ void Simulation::step(const InputPair& inputs) {
         if (state_.phaseTimerFrames <= 0) {
             if (state_.roundWins[0] >= 2 || state_.roundWins[1] >= 2) {
                 state_.phase = RoundPhase::MatchOver;
-                state_.winnerIndex = (state_.roundWins[0] > state_.roundWins[1]) ? 0 : 1;
+                // winnerIndex == -1 is reserved for none/draw (e.g. a 2-2 double KO).
+                state_.winnerIndex = (state_.roundWins[0] > state_.roundWins[1])
+                                         ? 0
+                                         : (state_.roundWins[1] > state_.roundWins[0] ? 1 : -1);
             } else {
                 ++state_.roundNumber;
                 resetRound();
@@ -231,6 +234,8 @@ bool Simulation::tryStartAttack(size_t idx, const CharacterDef& def, bool allowC
     const bool qcf = buf.detectMotion(MotionCommand::QCF_236, p.facing, curFrame);
     const bool qcb = buf.detectMotion(MotionCommand::QCB_214, p.facing, curFrame);
     const bool dp  = buf.detectMotion(MotionCommand::DP_623,  p.facing, curFrame);
+    const bool rdp = buf.detectMotion(MotionCommand::RDP_421, p.facing, curFrame);
+    const bool dd  = buf.detectMotion(MotionCommand::DD_22,   p.facing, curFrame);
 
     const bool pLight   = buf.wasPressed(BTN_LIGHT, curFrame);
     const bool pMedium  = buf.wasPressed(BTN_MEDIUM, curFrame);
@@ -253,11 +258,13 @@ bool Simulation::tryStartAttack(size_t idx, const CharacterDef& def, bool allowC
         chosenSlot = MoveSlot::ExSpecial;
         requiredCancelMask = CANCEL_SPECIAL;
     } else if (pSpecial) {
-        if (dp || heldBack) {
+        // 623 / 421 / held-back select Special3; 214 / 22 / held-down select Special2.
+        // Neutral special (including 236 without a matching button) selects Special1.
+        if (dp || rdp || heldBack) {
             chosenSlot = MoveSlot::Special3;
-        } else if (qcb || heldDown) {
+        } else if (qcb || dd || heldDown) {
             chosenSlot = MoveSlot::Special2;
-        } else if (qcf || true) {
+        } else {
             chosenSlot = MoveSlot::Special1;
         }
         requiredCancelMask = CANCEL_SPECIAL;
@@ -366,6 +373,18 @@ void Simulation::handlePlayerInput(size_t idx, const CharacterDef& def) {
         return;
     }
 
+    // Mobility upgrade: 66/44 double-taps now enter the existing dash states that
+    // were previously defined and tuned but unreachable (FR-COM-003).
+    const bool dashForward = buf.detectDoubleTapForward(p.facing, curFrame);
+    const bool dashBack = buf.detectDoubleTapBack(p.facing, curFrame);
+    if (dashForward || dashBack) {
+        p.state = dashForward ? FighterStateId::Dash : FighterStateId::Backdash;
+        p.stateFrame = 0;
+        p.velX = dashForward ? (p.facing * def.dashSpeed)
+                             : (-p.facing * def.backdashSpeed);
+        return;
+    }
+
     const u8 dir = buf.atFrame(curFrame).toNumpadDir(p.facing);
     const i32 movementBoost = (p.charId == CharacterId::Oya && p.mechanicMode == 1) ? 115 :
                               (p.charId == CharacterId::Aja && p.mechanicMode == 1) ? 110 : 100;
@@ -465,7 +484,7 @@ void Simulation::stepPlayerPhysicsAndState(size_t idx, const CharacterDef& def) 
             p.attackHitConfirm = false;
         }
     } else if (isBlockState(p.state) || isHitstunState(p.state)) {
-        // Friction during stun
+        // Friction during stun. Combo tracking is cleared below when stun ends.
         p.velX = (p.velX * 7) / 10;
         if (p.state == FighterStateId::HitstunAir) {
             p.velY -= def.gravity;
@@ -477,9 +496,7 @@ void Simulation::stepPlayerPhysicsAndState(size_t idx, const CharacterDef& def) 
             p.state = FighterStateId::Idle;
             p.stateFrame = 0;
             p.velX = 0;
-            if (!isHitstunState(p.state)) {
-                // Reset combo tracking once opponent recovers
-            }
+            // Reset combo tracking once the opponent recovers.
             state_.players[idx ^ 1U].comboCount = 0;
             state_.players[idx ^ 1U].comboDamage = 0;
         }
@@ -621,9 +638,15 @@ void Simulation::applyDamageAndHit(size_t attackerIdx, size_t defenderIdx, const
         return;
     }
 
-    // Clean hit!
+    // Clean hit! A fresh combo must start from zero damage; otherwise stale
+    // comboDamage from a previous combo would leak into scaling/display data.
     const bool alreadyHitstun = isHitstunState(def.state);
-    atk.comboCount = alreadyHitstun ? (atk.comboCount + 1) : 1;
+    if (alreadyHitstun) {
+        ++atk.comboCount;
+    } else {
+        atk.comboCount = 1;
+        atk.comboDamage = 0;
+    }
 
     // Combo damage scaling: 100%, 90%, 80%, ... min 30%
     const i32 scalePct = std::max(30, 100 - (atk.comboCount - 1) * 10);
@@ -881,9 +904,16 @@ void Simulation::checkRoundEnd() {
     state_.phaseTimerFrames = 60;
 
     if (p0KO && p1KO) {
-        // Double KO: award point to both if neither at 1, else tiebreak
-        if (state_.roundWins[0] < 1) ++state_.roundWins[0];
-        if (state_.roundWins[1] < 1) ++state_.roundWins[1];
+        // Double KO: level the score by awarding the trailing player, or award
+        // both players when tied. A 2-2 result is a draw, not an arbitrary P2 win.
+        if (state_.roundWins[0] < state_.roundWins[1]) {
+            ++state_.roundWins[0];
+        } else if (state_.roundWins[1] < state_.roundWins[0]) {
+            ++state_.roundWins[1];
+        } else {
+            ++state_.roundWins[0];
+            ++state_.roundWins[1];
+        }
     } else if (p1KO) {
         ++state_.roundWins[0];
         state_.players[0].state = FighterStateId::Win;

@@ -75,14 +75,28 @@ bool InputPacket::deserialize(const u8* data, size_t len, InputPacket& out) {
     out.checksumFrame = readU32(data + 24);
     out.count = data[28];
     if (out.count > kRedundancy) return false;
+    if (out.senderPlayer > 1U) return false;
+    if (out.ackFrame > out.latestFrame || out.checksumFrame > out.latestFrame) return false;
 
     const size_t expected = 29 + static_cast<size_t>(out.count) * 6;
-    if (len < expected) return false;
+    // Reject trailing bytes so malformed/framed packets cannot desync a peer.
+    if (len != expected) return false;
+
+    constexpr u16 kAllowedButtons =
+        BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT | BTN_LIGHT | BTN_MEDIUM |
+        BTN_HEAVY | BTN_SPECIAL | BTN_THROW | BTN_BLOCK;
 
     size_t off = 29;
+    u32 previousFrame = 0;
     for (u8 i = 0; i < out.count; ++i) {
-        out.inputs[i].frame = readU32(data + off);
-        out.inputs[i].buttons = readU16(data + off + 4);
+        const u32 frame = readU32(data + off);
+        const u16 buttons = readU16(data + off + 4);
+        if (frame > out.latestFrame) return false;
+        if (i > 0 && frame <= previousFrame) return false;
+        if ((buttons & static_cast<u16>(~kAllowedButtons)) != 0) return false;
+        out.inputs[i].frame = frame;
+        out.inputs[i].buttons = buttons;
+        previousFrame = frame;
         off += 6;
     }
     return true;

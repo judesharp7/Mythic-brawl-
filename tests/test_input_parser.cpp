@@ -63,4 +63,19 @@ void runInputParserTests() {
     const u16 padSampled = mapper.sampleButtons();
     MB_CHECK((padSampled & BTN_LEFT) != 0);
     MB_CHECK((padSampled & BTN_DOWN) != 0);
+
+    // 5) Double-tap forward/back detection for dash/backdash (facing-aware).
+    buf.clear();
+    buf.push(InputFrame{60, BTN_RIGHT});
+    buf.push(InputFrame{61, BTN_NONE});
+    buf.push(InputFrame{62, BTN_RIGHT});
+    MB_CHECK(buf.detectDoubleTapForward(+1, 62));
+    MB_CHECK(!buf.detectDoubleTapBack(+1, 62));
+
+    buf.clear();
+    buf.push(InputFrame{70, BTN_LEFT});
+    buf.push(InputFrame{71, BTN_NONE});
+    buf.push(InputFrame{72, BTN_LEFT});
+    MB_CHECK(buf.detectDoubleTapBack(+1, 72));
+    MB_CHECK(!buf.detectDoubleTapForward(+1, 72));
 }

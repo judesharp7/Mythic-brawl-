@@ -27,6 +27,7 @@ struct EngineContext {
     int width = 0;
     int height = 0;
     bool animating = false;
+    bool showHitboxes = false;
 
     Simulation sim{};
     FixedStepLoop loop{};
@@ -125,6 +126,9 @@ void handleCmd(android_app* app, int32_t cmd) {
             break;
         case APP_CMD_TERM_WINDOW:
             termDisplay(eng);
+            eng->controls.clearAllTouches();
+            eng->gamepadButtons = 0;
+            eng->controls.setGamepadButtons(0);
             break;
         case APP_CMD_GAINED_FOCUS:
             eng->animating = (eng->display != EGL_NO_DISPLAY);
@@ -132,6 +136,10 @@ void handleCmd(android_app* app, int32_t cmd) {
         case APP_CMD_LOST_FOCUS:
             eng->animating = false;
             eng->controls.clearAllTouches();
+            // Clear latched gamepad/keyboard buttons too; otherwise a key-up that
+            // happens while unfocused can leave a button held after resume.
+            eng->gamepadButtons = 0;
+            eng->controls.setGamepadButtons(0);
             break;
         default:
             break;
@@ -177,6 +185,13 @@ int32_t handleInput(android_app* app, AInputEvent* event) {
     if (type == AINPUT_EVENT_TYPE_KEY) {
         const int32_t key = AKeyEvent_getKeyCode(event);
         const bool down = (AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_DOWN);
+
+        // Training overlay toggle (H key / keyboard); no gamepad button is stolen.
+        if (key == AKEYCODE_H && down && AKeyEvent_getRepeatCount(event) == 0) {
+            eng->showHitboxes = !eng->showHitboxes;
+            return 1;
+        }
+
         u16 bit = 0;
         switch (key) {
             case AKEYCODE_DPAD_UP:     bit = BTN_UP; break;
@@ -247,7 +262,7 @@ void runAndroidApp(android_app* app) {
             eng.loop.accumulateAndStep(deltaNs, eng.sim, InputPair{p1In, p2In});
 
             const RenderSnapshot snap = extractRenderSnapshot(eng.sim);
-            eng.renderer.render(snap, eng.controls, /*showHitboxes=*/false);
+            eng.renderer.render(snap, eng.controls, eng.showHitboxes);
             eglSwapBuffers(eng.display, eng.surface);
         }
     }

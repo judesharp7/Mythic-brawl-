@@ -1,19 +1,32 @@
 # Mythic Brawl — Android C++20 Fighting Game
 
-**Mythic Brawl: Gods of the Anvil and Thunder** is a 2.5D deterministic fighting game built in C++20 for Android (NativeActivity + OpenGL ES 3.2), featuring original fighting-game interpretations of Igbo and Yoruba figures: **Amadioha, Ikenga, Ala, Shango, Ogun, Oya, Eshu, Babalu-Aye, Aja, and Olokun**.
+**Mythic Brawl: Gods of the Anvil and Thunder** is a 2.5D deterministic fighting game built in C++20 for Android (NativeActivity + OpenGL ES 3.0), featuring original fighting-game interpretations of Igbo and Yoruba figures: **Amadioha, Ikenga, Ala, Shango, Ogun, Oya, Eshu, Babalu-Aye, Aja, and Olokun**. The upgraded native release is **v1.1.0**.
 
 ## Architecture
 - `src/core/` — Fixed 60 Hz deterministic simulation (`int32_t` milli-units), input ring buffer, numpad motion parser (`236`, `214`, `623`, `421`, `22`), FSM, hitbox/hurtbox resolution, Covenant Clash, combo scaling, 3-bar Ase/Chi meter, 128-frame rollback snapshot/resimulation.
 - `src/game/` — Ten-fighter move data, individual mechanics, ten stages, and cultural codex entries. Arena scenery is drawn from original geometric motifs and stage palettes; no external game assets are required.
-- `src/net/` — Redundant UDP input packet serialization and simulated fault-injection harness.
-- `src/render/` — Read-only `RenderSnapshot` extractor + OpenGL ES 3.2 renderer (`GLESv3` + `EGL`).
+- `src/net/` — Redundant input packet serialization with strict validation and a simulated fault-injection harness (no live UDP transport is shipped).
+- `src/render/` — Read-only `RenderSnapshot` extractor + batched OpenGL ES 3.0 renderer (`GLESv3` + `EGL`) with numeric HUD timer and stage VFX.
 - `src/platform_android/` — Multi-touch virtual stick/buttons + gamepad input mapper and `NativeActivity` loop.
-- `android/` — Gradle 8.7 + AGP 8.5.2 + NDK CMake project targeting `arm64-v8a` (`minSdk 24`, `compileSdk/targetSdk 34`).
-- `tests/` — Unit, 1200-frame determinism, and rollback network simulation test suite.
+- `android/` — Gradle 8.7 + AGP 8.5.2 + NDK CMake project targeting `arm64-v8a` and `armeabi-v7a` (`minSdk 24`, `compileSdk/targetSdk 34`).
+- `tests/` — Unit, 1200-frame determinism, rollback network simulation, and regression tests for the v1.1.0 fixes.
 
 The original arenas include a carved village square, sacred grove, royal courtyard, iron forge, four-way crossroads, sunken temple, and basalt highland. Eshu and Olokun have persistent ranged specials; a 100-point meter breaker is available by pressing guard + special during hitstun. On Android keyboards, **Z/X/C** are light/medium/heavy, **V** is special, **F** is throw, and **G** is guard; controller **L1** also guards. The on-screen **B** button guards mid and overhead attacks, while directional back/down-back guard continues to cover lows.
 
 The original itch.io project cover is maintained at `assets/itch-cover.png`.
+
+## Upgraded Native Release (v1.1.0)
+
+See [`docs/UPGRADE_NOTES.md`](docs/UPGRADE_NOTES.md) for the full audit, fixes, and verification record.
+
+Highlights:
+- All five advertised motions (`236`, `214`, `623`, `421`, `22`) now map to real specials.
+- `66` / `44` double-taps enter the previously unreachable dash and backdash states.
+- Fresh combos no longer inherit stale combo damage; double KO at 1-1 is a draw instead of a replay.
+- Malformed rollback packets are rejected before they can corrupt simulation state.
+- Focus loss clears touch and gamepad state, preventing stuck inputs after resume.
+- Renderer batches every quad into one draw call, adds a numeric timer, round pips, meter bars, stage detail, and an `H` hitbox overlay toggle.
+- APK now ships both 64-bit and 32-bit ARM libraries, uses an app icon/label, and requires only OpenGL ES 3.0.
 
 ## Unity Front End
 
@@ -97,3 +110,22 @@ cd android
 ./gradlew :app:assembleRelease
 ```
 The signed APK is written to `android/app/build/outputs/apk/release/app-release.apk`. Release builds fail early if signing properties are missing.
+
+### 4. One-Command Build & Install
+```bash
+bash scripts/build-apk.sh release       # or: debug
+adb install -r dist/MythicBrawl-v1.1.0-release.apk
+```
+
+The APK requests no permissions, runs on Android 7.0+ (`minSdk 24`), supports
+`arm64-v8a` and `armeabi-v7a`, and launches in landscape with the game icon
+shown in the launcher. Use `adb uninstall com.mythicbrawl.game` before installing
+a build signed with a different key.
+
+### 5. Controls Quick Reference
+- **Move:** D-pad/arrow keys, gamepad left stick, or the on-screen stick.
+- **Attacks:** `Z` Light, `X` Medium, `C` Heavy, `V` Special, `F` Throw.
+- **Guard:** `G`, gamepad `L1`, back/down-back, or the on-screen `B` button.
+- **Mobility:** tap forward/back twice (`66`/`44`) to dash/backdash.
+- **Specials:** `236`/`214`/`623`/`421`/`22` plus Special, or held back/down plus Special.
+- **Training overlay:** press `H` on a keyboard to toggle hitbox/hurtbox guides.

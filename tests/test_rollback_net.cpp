@@ -29,6 +29,34 @@ void runRollbackNetTests() {
         MB_CHECK_EQ(decoded.inputs[1].buttons, pkt.inputs[1].buttons);
     }
 
+    // 1b) Malformed packets are rejected before they can reach rollback state.
+    {
+        InputPacket pkt{};
+        pkt.senderPlayer = 0;
+        pkt.latestFrame = 5;
+        pkt.checksumFrame = 5;
+        pkt.count = 1;
+        pkt.inputs[0] = InputFrame{5, BTN_RIGHT};
+        const auto good = pkt.serialize();
+        InputPacket decoded{};
+
+        auto mutated = good;
+        mutated[4] = 2;  // senderPlayer > 1
+        MB_CHECK(!InputPacket::deserialize(mutated.data(), mutated.size(), decoded));
+
+        mutated = good;
+        mutated[24] = 6;  // checksumFrame > latestFrame
+        MB_CHECK(!InputPacket::deserialize(mutated.data(), mutated.size(), decoded));
+
+        mutated = good;
+        mutated[29 + 5] = 0x80;  // unknown button bit (high byte)
+        MB_CHECK(!InputPacket::deserialize(mutated.data(), mutated.size(), decoded));
+
+        mutated = good;
+        mutated.push_back(0x00);  // trailing byte
+        MB_CHECK(!InputPacket::deserialize(mutated.data(), mutated.size(), decoded));
+    }
+
     // 2) Full 200-frame networked simulation with latency=4 frames, jitter=2, drop=10%
     //    vs Ground-Truth lockstep simulation -> final checksums MUST match!
     Simulation groundTruth;

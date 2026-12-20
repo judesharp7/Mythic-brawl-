@@ -1,5 +1,8 @@
 # Deployment Plan
 ## Mythic Brawl: Gods of the Anvil and Thunder
+
+> **Historical planning document:** describes the original Steam/online-services launch plan. The reproducible native Android APK path is documented in [`README.md`](../README.md) and [`UPGRADE_NOTES.md`](./UPGRADE_NOTES.md).
+
 **Version:** 1.0  
 **Date:** 2026-12-15  
 **Related:** [PRD.md](./PRD.md), [REQUIREMENTS.md](./REQUIREMENTS.md)

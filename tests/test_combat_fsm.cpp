@@ -202,4 +202,99 @@ void runCombatFsmTests() {
         const i32 stepped = loop.accumulateAndStep(kTickDurationNs * 2, sim, InputPair{});
         MB_CHECK_EQ(stepped, 2);
     }
+
+    // 7) Dash/backdash are reachable through 66/44 double-taps.
+    {
+        Simulation sim;
+        sim.initMatch(CharacterId::Amadioha, CharacterId::Shango, StageId::TrainingGrid, 21);
+        advancePastIntro(sim);
+
+        InputPair in{};
+        in.p1.buttons = BTN_RIGHT;
+        sim.step(in);
+        in.p1.buttons = BTN_NONE;
+        sim.step(in);
+        in.p1.buttons = BTN_RIGHT;
+        sim.step(in);
+        MB_CHECK(sim.state().players[0].state == FighterStateId::Dash);
+        for (int f = 0; f < 20; ++f) sim.step(InputPair{});
+        MB_CHECK(sim.state().players[0].state == FighterStateId::Idle);
+
+        in.p1.buttons = BTN_LEFT;
+        sim.step(in);
+        in.p1.buttons = BTN_NONE;
+        sim.step(in);
+        in.p1.buttons = BTN_LEFT;
+        sim.step(in);
+        MB_CHECK(sim.state().players[0].state == FighterStateId::Backdash);
+    }
+
+    // 8) All five advertised motion commands map to real specials in combat.
+    {
+        Simulation sim;
+        sim.initMatch(CharacterId::Amadioha, CharacterId::Shango, StageId::TrainingGrid, 22);
+        advancePastIntro(sim);
+
+        InputPair in{};
+        // 22 + Special => Special2
+        in.p1.buttons = BTN_DOWN;
+        sim.step(in);
+        in.p1.buttons = BTN_NONE;
+        sim.step(in);
+        in.p1.buttons = BTN_DOWN | BTN_SPECIAL;
+        sim.step(in);
+        MB_CHECK(sim.state().players[0].state == FighterStateId::Special2);
+
+        for (int f = 0; f < 60; ++f) sim.step(InputPair{});
+
+        // 421 + Special => Special3
+        in.p1.buttons = BTN_LEFT;
+        sim.step(in);
+        in.p1.buttons = BTN_DOWN;
+        sim.step(in);
+        in.p1.buttons = BTN_LEFT | BTN_DOWN | BTN_SPECIAL;
+        sim.step(in);
+        MB_CHECK(sim.state().players[0].state == FighterStateId::Special3);
+    }
+
+    // 9) A fresh combo resets stale comboDamage before accumulating new damage.
+    {
+        Simulation sim;
+        sim.initMatch(CharacterId::Shango, CharacterId::Amadioha, StageId::SacredOathGround, 23);
+        advancePastIntro(sim);
+        walkClose(sim, 800);
+
+        const i32 hpBefore = sim.state().players[1].hp;
+        sim.mutableState().players[0].comboDamage = 900;
+        sim.mutableState().players[0].comboCount = 4;
+
+        InputPair in{};
+        in.p1.buttons = BTN_LIGHT;
+        sim.step(in);
+        for (int f = 0; f < 10; ++f) sim.step(InputPair{});
+
+        MB_CHECK(sim.state().players[1].hp < hpBefore);
+        MB_CHECK_EQ(sim.state().players[0].comboCount, 1);
+        MB_CHECK(sim.state().players[0].comboDamage > 0);
+        MB_CHECK(sim.state().players[0].comboDamage < 900);
+    }
+
+    // 10) Double KO at 1-1 awards both players and ends in a draw, not a replay.
+    {
+        Simulation sim;
+        sim.initMatch(CharacterId::Amadioha, CharacterId::Shango, StageId::TrainingGrid, 24);
+        advancePastIntro(sim);
+
+        auto& st = sim.mutableState();
+        st.roundWins = {1, 1};
+        st.players[0].hp = 0;
+        st.players[1].hp = 0;
+        sim.step(InputPair{});
+        MB_CHECK_EQ(sim.state().roundWins[0], 2);
+        MB_CHECK_EQ(sim.state().roundWins[1], 2);
+
+        for (int f = 0; f < 70; ++f) sim.step(InputPair{});
+        MB_CHECK(sim.state().phase == RoundPhase::MatchOver);
+        MB_CHECK_EQ(sim.state().winnerIndex, -1);
+    }
 }

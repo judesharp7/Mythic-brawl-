@@ -62,6 +62,10 @@ public:
     /// Detects motion commands (236, 214, 623, 421, 22) within recent frames, facing-aware.
     [[nodiscard]] bool detectMotion(MotionCommand cmd, i32 facing, u32 currentFrame, u32 window = 14) const;
 
+    /// Detects a double-tap of the facing-relative forward/back direction (66 / 44).
+    [[nodiscard]] bool detectDoubleTapForward(i32 facing, u32 currentFrame, u32 window = 12) const;
+    [[nodiscard]] bool detectDoubleTapBack(i32 facing, u32 currentFrame, u32 window = 12) const;
+
 private:
     std::array<InputFrame, kCapacity> ring_{};
     u32 latestFrame_ = 0;
